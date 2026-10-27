@@ -1,0 +1,228 @@
+
+#Was julia also reallocating RFGEN for released dead? If so, then different average weight should
+#be used for released dead otherwise the kept weights would likely overestimate released dead
+#total mortality includes released dead -> potential big problem
+#also need to average the average weight if its bw two districts (i.e. values for D1 and D3, take the average for D2)
+
+rm(list = ls())
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(readxl)
+
+#read in RecFIN data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+allrock <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas.  
+
+allrock <- allrock %>%
+  mutate(districtnum = case_when(
+    RECFIN_PORT_NAME == "WINE (MENDOCINO COUNTY AND SHELTER COVE AREA IN HUMBOLDT COUNTY)" ~ 5,
+    RECFIN_PORT_NAME =="CHANNEL (VENTURA AND SANTA BARBARA COUNTIES)" ~ 2,
+    RECFIN_PORT_NAME == "CENTRAL (SAN LUIS OBISPO, MONTEREY AND SANTA CRUZ COUNTIES)" ~ 3,
+    RECFIN_PORT_NAME == "BAY AREA (SONOMA, MARIN, SOLANO, NAPA, CONTRA COSTA, ALAMEDA, SANTA CLARA, SAN MATEO, SAN FRANCISCO COUNTIES)" ~ 4,
+    RECFIN_PORT_NAME == "SOUTH (SAN DIEGO, ORANGE AND LOS ANGELES COUNTIES)" ~ 1,
+    RECFIN_PORT_NAME == "REDWOOD (HUMBOLDT COUNTY, EXCEPT SHELTER COVER AREA, AND DEL NORTE COUNTY)" ~ 6,
+    .default = NA
+  )) 
+
+allrock <- allrock %>%
+  mutate(SPECIES_NAME = gsub(" ", "_", SPECIES_NAME))
+
+allrockpc <- filter(allrock, RECFIN_MODE_NAME=="PARTY/CHARTER BOATS")
+allrockpr <- filter(allrock, RECFIN_MODE_NAME!="PARTY/CHARTER BOATS")
+nrow(allrockpr) + nrow(allrockpc)
+
+#read in redistributed catch data from script #1-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+pcmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2020.csv")
+pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2021.csv")
+prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_all_species2020.csv")
+
+#read in average weight data from scripts #2a and 2b ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
+pc_ave_wg_all <- pc_ave_wg_all[, -1]
+
+pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+pr_ave_wg_all <- pr_ave_wg_all[, -1]
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#i need the crfs codes so I can combine the average weight data frame with the reallocated dataframes for the final calculations
+crfs_code <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\SpeciesLookup2026.xlsx")
+
+crfs_code2 <- crfs_code %>%
+  select(SpeciesAbbrv, CommonName) %>%
+  rename(species = SpeciesAbbrv)%>%
+  mutate(
+    CommonName = gsub(" ", "_", toupper(CommonName))
+  )
+
+pc_ave_wg_all <- left_join(pc_ave_wg_all, crfs_code2, by = "species")
+
+pr_ave_wg_all <- left_join(pr_ave_wg_all, crfs_code2, by = "species")
+
+
+#join the ave_wg_all to the allocated catch dataframes------------------------------------------------------------------------------------------------------------------------------------------------------------------
+pcmat2020_long <- pcmat2020 %>%
+  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+mutate(
+  source = sub(" [0-9]+$", "", X),        # take text before the final number
+  district = as.numeric(sub("^.* ", "", X))  # take the number at the end
+) %>%
+filter(source == "allocated")
+
+pcmat2021_long <- pcmat2021 %>%
+  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+  mutate(
+    source = sub(" [0-9]+$", "", X),        # take text before the final number
+    district = as.numeric(sub("^.* ", "", X))  # take the number at the end
+  ) %>%
+  filter(source == "allocated")
+
+prmat2020_long <- prmat2020 %>%
+  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+  mutate(
+    source = sub(" [0-9]+$", "", X),        # take text before the final number
+    district = as.numeric(sub("^.* ", "", X))  # take the number at the end
+  ) %>%
+  filter(source == "allocated")
+
+pcmat2020_long <- left_join(pcmat2020_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
+pcmat2021_long <- left_join(pcmat2021_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
+prmat2020_long <- left_join(prmat2020_long, pr_ave_wg_all, by = c("district", "CommonName") ) 
+#now its in long format and has the species name and ALPHA5 code
+
+#fish -> kg conversion for allocated data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#so all Julia's code is doing is taking our results we have in pcmat2020/pcmat2021/prmat2020
+#and then multiplying them by the average weight we calculated for the associated mode/year in scripts 2a or 2b
+#note this only works for the allocated fish values
+#for the original values, to go from fish -> weight we need SUM OF TOTAL_MORTALITY_KG FROM RecFIN data
+
+#pc 2020 
+pcmat2020_long <- pcmat2020_long %>%
+  rename(num_fish = value) %>%
+  mutate(kg_fish = num_fish * mean_wt)
+
+#pc 2021
+pcmat2021_long <- pcmat2021_long %>%
+  rename(num_fish = value) %>%
+  mutate(kg_fish = num_fish * mean_wt)
+
+#pr 2020 
+prmat2020_long <- prmat2020_long %>%
+  rename(num_fish = value) %>%
+  mutate(kg_fish = num_fish * mean_wt)
+
+#fish -> kg conversion for original data before allocation -------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#pc 2020#########
+pc20 <- filter(allrockpc, RECFIN_YEAR==2020)
+#should already only have these species from earlier scripts but just double checking it
+pc20 <- filter(pc20, SPECIES_NAME %in% crfs_code2$CommonName)
+                 
+pc20_district_kg <- pc20 %>% 
+  group_by(SPECIES_NAME, DISTRICT_NAME, districtnum) %>% 
+  summarize(sumcatchkg=sum(TOTAL_MORTALITY_KG),
+            num_fish = sum(TOTAL_MORTALITY_NUM)) %>%
+  ungroup()
+
+#shouldn't be any NAs, but just as a QC step
+pc20_district_kg[is.na(pc20_district_kg)] <- 0
+
+pc20_district_kg$source <- "original"
+pc20_district_kg$year <- 2020
+pc20_district_kg$mode <- "pc"
+
+
+#pc 2021#############
+pc21 <- filter(allrockpc, RECFIN_YEAR==2021)
+#should already only have these species from earlier scripts but just double checking it
+pc21 <- filter(pc21, SPECIES_NAME %in% crfs_code2$CommonName)
+
+pc21_district_kg <- pc21 %>% 
+  group_by(SPECIES_NAME, DISTRICT_NAME, districtnum) %>% 
+  summarize(sumcatchkg=sum(TOTAL_MORTALITY_KG),
+            num_fish = sum(TOTAL_MORTALITY_NUM)) %>%
+  ungroup()
+
+#shouldn't be any NAs, but just as a QC step
+pc21_district_kg[is.na(pc21_district_kg)] <- 0
+
+pc21_district_kg$source <- "original"
+pc21_district_kg$year <- 2021
+pc21_district_kg$mode <- "pc"
+
+
+#pr 2020#########
+pr20 <- filter(allrockpr, RECFIN_YEAR==2020)
+#should already only have these species from earlier scripts but just double checking it
+pr20 <- filter(pr20, SPECIES_NAME %in% crfs_code2$CommonName)
+
+pr20_district_kg <- pr20 %>% 
+  group_by(SPECIES_NAME, DISTRICT_NAME, districtnum) %>% 
+  summarize(sumcatchkg=sum(TOTAL_MORTALITY_KG),
+            num_fish = sum(TOTAL_MORTALITY_NUM)) %>%
+  ungroup()
+
+#shouldn't be any NAs, but just as a QC step
+pr20_district_kg[is.na(pr20_district_kg)] <- 0
+
+pr20_district_kg$source <- "original"
+pr20_district_kg$year <- 2020
+pr20_district_kg$mode <- "pr"
+
+#ok I checked pc2020, pc2021, and pr2020 against Julias calculations as a sanity check for black, copper, and canary rockfish and everything matches!
+
+#add modes and years to the allocated dataframe ----------------------------------------------------------------------------------------------------
+# Combine all 3 tables
+pcmat2020_long$year <- 2020
+pcmat2021_long$year <- 2021
+prmat2020_long$year <- 2020
+pcmat2020_long$mode <- "pc"
+pcmat2021_long$mode <- "pc"
+prmat2020_long$mode <- "pr"
+
+#now I need to join everything together and write it to a csv-------------------------------------------------------------------------------------------------------
+original_all <- rbind(pr20_district_kg, pc20_district_kg, pc21_district_kg) %>%
+  ungroup() %>%
+  mutate(across(where(is.numeric), ~ round(.x, 2) ))
+
+allocated_all <- rbind(prmat2020_long, pcmat2020_long, pcmat2021_long) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 2) ))
+
+#now we need to combine original_all with allocated_all. The columns don't match so need to do a little data manipulation. 
+#also Julia's final dataset was wide rather than long, should we do that too? 
+#mode, year, district, source, species, ALPHA5, num_fish, kg_fish
+
+allocated <- allocated_all %>%
+  select(mode, year, district, source, CommonName, num_fish, kg_fish )
+
+original <- original_all %>%
+  select(mode, year, districtnum, source, SPECIES_NAME, num_fish, sumcatchkg) %>%
+  rename(district = districtnum,
+         CommonName = SPECIES_NAME,
+         kg_fish = sumcatchkg)
+
+final_df <- rbind(allocated, original) %>%
+  mutate(across(where(is.numeric), ~ replace_na(.x, 0)))
+
+
+df_wide <- final_df %>%
+  pivot_wider(
+    id_cols = c(mode, year, district, source),
+    names_from = CommonName,
+    values_from = c(num_fish, kg_fish)
+  )%>%
+  mutate(across(where(is.numeric), ~ replace_na(.x, 0)))
+
+dups <- final_df %>%
+  group_by(mode, year, district, source, CommonName) %>%
+  summarize (n = n()) %>%
+  filter(n >1 )
+
+
+#should we go from long to wide? I think so, I can save them both but easier to eyeball and check against julia's results
+write.csv(final_df, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\DCgenus_allocate_long.csv")
+write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\DCgenus_allocate_wide.csv" )
+
+#now compare final black, copper and canary rockfish to julias results  to QC everything in the next script
+
+#end of code-------------------------------------------------------------------------------------------------------------------------
+
