@@ -19,11 +19,12 @@
 # Allocation of CRFS Rockfish Genus to Rockfish Species
 # Based on work by Julia Coates, May 2023
 # Updated to loop through all groundfish species by Danielle Cantrell, Oct 2026
+# YOU WILL NEED TO UPDATE FILE PATHWAYS THROUGHOUT ALL SCRIPTS ONCE YOU PULL THIS REPOSITORY AND TRY TO RUN IT YOURSLEF
 
 # This script is revised from the one prepared in February 2023. The original scripts generates a table that pulls original mortality estimates for copper, black, and canary rockfish by mode and district in both numbers of fish and kg. 
 #The table also shows "allocated" values by species, mode, and district.  
 #These allocated values are to be ADDED to the original values to generate revised species specific mortality estimates for covid years when a high proportion of CRFS samples were in the "rockfish genus" category. 
-#In the previous table from February, the values in the allocated section of the table were meant to REPLACE the original values from RecFIN.  
+ 
 rm(list = ls())
 
 library(dplyr)
@@ -31,12 +32,12 @@ library(tidyr)
 library(ggplot2)
 library(readxl)
 
-allrock  <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas. 
+allrock  <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas. 
 #ok I just had the super obvious realization that we are only reallocating from rockfish genus
 #so I don't actually need to redownload the data to include other species
 #however I probably will at the end just to make sure everything is matching
 
-rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\Groundfish Complex Groupings_08-25-20.xlsx",
+rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
 #I should also filter out all of the non-rockfish species, bc they don't need to do any of this allocation stuff and won't have any data in allrock anyways
@@ -136,7 +137,7 @@ pcmat2020 <- as.data.frame(round(pcmat2020, 2))
 pcmat2020 <- pcmat2020 %>%
   rename_with(~ gsub(" ", "_", .x))
 
-write.csv(pcmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2020.csv")
+write.csv(pcmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2020.csv")
 
 #================================================================================================
 # Create a matrix of allocated values by district for PC in 2021
@@ -191,7 +192,7 @@ pcmat2021 <- as.data.frame(round(pcmat2021, 2))
 pcmat2021 <- pcmat2021 %>%
   rename_with(~ gsub(" ", "_", .x))
 
-write.csv(pcmat2021, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2021.csv")
+write.csv(pcmat2021, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2021.csv")
 
 #================================================================================================
 # Create a matrix of allocated values by district for PR in 2020
@@ -246,7 +247,7 @@ prmat2020 <- as.data.frame(round(prmat2020, 2))
 prmat2020 <- prmat2020 %>%
   rename_with(~ gsub(" ", "_", .x))
 
-write.csv(prmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_all_species2020.csv")
+write.csv(prmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_all_species2020.csv")
 
 ###########################################################################################################################################################################################################
 #end of code

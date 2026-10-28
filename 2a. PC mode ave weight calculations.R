@@ -1,14 +1,13 @@
 #=========================================================================================================================================================================================================
-# I think we should put all of this into its own R script
-# Load in CRFS data on average weight to convert matrices of allocated fish to weight.
-# These average weight tables are created by using the files CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx 
-#and PRTotalMortalityAnnualEstimage_2019_(6_3_2020)_H-Factor.xlsx. 
-#These data are from 2019 when sampling rates were higher.  I used pivot tables to calculate the average weight within a district.  I wanted to do this in R but the formatting of the original file imported in strange ways and was difficult to clean up.
+# Scripts 2a, 2b and 2c are to calculate average weights for each species to convert matrices of allocated fish to weight.
+# These average weight tables are created from 2019 data. For PC average weights we use the file CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx 
+#For PC mode we use PRTotalMortalityAnnualEstimage_2019_(6_3_2020)_H-Factor.xlsx. 
+#These data are from 2019 when sampling rates were higher. Julia used pivot tables to calculate the average weight within a district. I duplicate this work in R for reproducibility reasons in the 2a, 2b, and 2c scripts.
 
 #now i need to tackle the weight conversions
 #I need to do the average weight calculations in R so that I can have them for every species and not just the 3 Julia already did (read into PcAveWt2019 above)
 #looking at what Julia did in the pivot tables, it looks like she took an average of wqtam, which is the average weight of observed catch in each domain
-#average of an average is a statistical no-no, though i'm not sure what else we could do short of going back to raw i3 files which maybe isn't worth it?
+#average of an average is a statistical no-no, though i'm not sure what else we could do short of going back to raw i3 files which almost certainly isn't worth that massive level of effort?
 
 rm(list = ls())
 
@@ -19,13 +18,13 @@ library(readxl)
 
 #this is what Julia calculated manually in excel for the three species of interest
 #I want to use it to check my work below
-PcAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\pc ave wt 2019.csv")
+PcAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work\\pc ave wt 2019.csv")
 
 #After chatting with Laura on 10/14/2026, we decided to continue using only 2019 data----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pc_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\AvgWeightCalculations\\CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx",
+pc_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\AvgWeightCalculations\\CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx",
                            sheet = 2, guess = 1000)
 
-rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\Groundfish Complex Groupings_08-25-20.xlsx",
+rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
 
@@ -281,17 +280,17 @@ for (s in seq_along(species_list)) {
 d6$district <- 6
 
 
-#now combine them all ---------------------------------------------------------------------------------------------------------------
+#now combine them all ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ave_wg_all <- rbind(d1, d2, d3, d4, d5, d6)
 
 #check ave_wg_all against all of the species Julia handcalculated for again, to QA/QC
 #looks good
-write.csv(ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
+write.csv(ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
 
 
-###################################################################################################################################
+######################################################################################################################################################################################################################################
 #end of code
-###########################################################################################################################################
+#####################################################################################################################################################################################################################################
 
 
 
