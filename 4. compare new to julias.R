@@ -6,9 +6,9 @@ library(tidyr)
 library(ggplot2)
 library(readxl)
 
-mine <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\DCgenus_allocate_wide.csv")
+mine <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_wide.csv")
 
-julia <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\genus_allocate_20230602.csv")
+julia <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work\\genus_allocate_20230602.csv")
 
 #pc 2020------------------------------------------------------------------------------------------------------------------------------------------------------
 mine_pc20 <- mine %>%
