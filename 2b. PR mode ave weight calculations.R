@@ -19,15 +19,15 @@ library(readxl)
 
 #this is what Julia calculated manually in excel for the three species of interest
 #I want to use it to check my work below
-PrAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\pr ave wt 2019.csv")
+PrAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work\\pr ave wt 2019.csv")
 
 #After chatting with Laura on 10/14/2026, we decided to continue using only 2019 data----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pr_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\AvgWeightCalculations\\PRTotalMortalityAnnualEstimate_2019_(6_3_2020)_H-Factor.xlsx",
+pr_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\AvgWeightCalculations\\PRTotalMortalityAnnualEstimate_2019_(6_3_2020)_H-Factor.xlsx",
                            sheet = 1, guess = 1000)
 #note that i'm reading in the PR1 totals sheet only, since its the only one with weight values
 #I also manually deleted the extraneous second row from the sheet before reading it in
 
-rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\Groundfish Complex Groupings_08-25-20.xlsx",
+rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
 species_list <- toupper(rf_species_list$`CRFS Code`)
@@ -285,17 +285,17 @@ for (s in seq_along(species_list)) {
 d6$district <- 6
 
 
-#now combine them all ---------------------------------------------------------------------------------------------------------------
+#now combine them all ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pr_ave_wg_all <- rbind(d1, d2, d3, d4, d5, d6)
 
 #check ave_wg_all against all of the species Julia handcalculated for again, to QA/QC
 #looks good
-write.csv(pr_ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+write.csv(pr_ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
 
 
-###################################################################################################################################
+#########################################################################################################################################################################################################################################
 #end of code
-###########################################################################################################################################
+#########################################################################################################################################################################################################################################
 
 
 
