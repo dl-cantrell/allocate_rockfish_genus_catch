@@ -12,7 +12,7 @@ library(ggplot2)
 library(readxl)
 
 #read in RecFIN data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-allrock <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas.  
+allrock <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas.  
 
 allrock <- allrock %>%
   mutate(districtnum = case_when(
@@ -33,20 +33,20 @@ allrockpr <- filter(allrock, RECFIN_MODE_NAME!="PARTY/CHARTER BOATS")
 nrow(allrockpr) + nrow(allrockpc)
 
 #read in redistributed catch data from script #1-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pcmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2020.csv")
-pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_all_species2021.csv")
-prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_all_species2020.csv")
+pcmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2020.csv")
+pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2021.csv")
+prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_all_species2020.csv")
 
 #read in average weight data from scripts #2a and 2b ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
+pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
 pc_ave_wg_all <- pc_ave_wg_all[, -1]
 
-pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
 pr_ave_wg_all <- pr_ave_wg_all[, -1]
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #i need the crfs codes so I can combine the average weight data frame with the reallocated dataframes for the final calculations
-crfs_code <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\SpeciesLookup2026.xlsx")
+crfs_code <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\SpeciesLookup2026.xlsx")
 
 crfs_code2 <- crfs_code %>%
   select(SpeciesAbbrv, CommonName) %>%
@@ -219,8 +219,8 @@ dups <- final_df %>%
 
 
 #should we go from long to wide? I think so, I can save them both but easier to eyeball and check against julia's results
-write.csv(final_df, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\DCgenus_allocate_long.csv")
-write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\Results\\final\\DCgenus_allocate_wide.csv" )
+write.csv(final_df, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_long.csv")
+write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\DCgenus_allocate_wide.csv" )
 
 #now compare final black, copper and canary rockfish to julias results  to QC everything in the next script
 
