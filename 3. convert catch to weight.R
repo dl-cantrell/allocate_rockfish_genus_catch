@@ -220,7 +220,7 @@ dups <- final_df %>%
 
 #should we go from long to wide? I think so, I can save them both but easier to eyeball and check against julia's results
 write.csv(final_df, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_long.csv")
-write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\DCgenus_allocate_wide.csv" )
+write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_wide.csv" )
 
 #now compare final black, copper and canary rockfish to julias results  to QC everything in the next script
 
