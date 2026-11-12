@@ -2,14 +2,15 @@
 # Load in CRFS data on average weight to convert matrices of allocated fish to weight.
 # These average weight tables are created by using the files CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx 
 #and PRTotalMortalityAnnualEstimage_2019_(6_3_2020)_H-Factor.xlsx. 
-#These data are from 2019 when sampling rates were higher. Julia used pivot to calculate the average weight within a district.
+#Inputs used for calculation of average weight are from 2019 when CRFS samples were collected using regular protocols instead of COVID modified protocols
+#Julia used pivot to calculate the average weight within a district.
 #I redid this in R.
 
-#now i need to tackle the weight conversions
+
 #I need to do the average weight calculations in R so that I can have them for every species and not just the 3 Julia already did 
 #looking at what Julia did in the pivot tables, it looks like she took an average of wqtam, which is the average weight of observed catch in each domain
-#average of an average is a statistical no-no, though i'm not sure what else we could do short of going back to raw i3 files which almost certainly isn't worth it?
-
+#average of an average is a statistical no-no, however we have decided to continue with this approach bc otherwise we'd have to go back to the raw data which 
+#would be a herculean level of effort, for probably a small payoff
 rm(list = ls())
 
 library(dplyr)
@@ -27,10 +28,10 @@ pr_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California D
 #note that i'm reading in the PR1 totals sheet only, since its the only one with weight values
 #I also manually deleted the extraneous second row from the sheet before reading it in
 
-rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
+groundfish_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
-species_list <- toupper(rf_species_list$`CRFS Code`)
+species_list <- toupper(groundfish_species_list$`CRFS Code`)
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #now filter out data for only species that match the species list
@@ -44,11 +45,10 @@ pr_species <- pr_data%>%
          `Common Name` = COMMON) %>%
   unique()
 
-missing <- anti_join(rf_species_list, pr_species, by = "CRFS Code")
+missing <- anti_join(groundfish_species_list, pr_species, by = "CRFS Code")
 
 #write to a csv for some manually QC to make sure it makes sense that we don't have data for these species
 #write.csv(missing, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\no_data_pr_2019.csv" )
-#ran this by Kristen and she wasn't surprised by any of these species on this list not having data
 
 n_full_state <- pr_data %>%
   group_by(COMMON) %>%
@@ -63,10 +63,7 @@ n_full_state <- pr_data %>%
 av_wgt <- pr_data %>%
   filter(wgtam > 0) %>% 
   group_by(district, ALPHA5, COMMON) %>%
-  summarize (mean_wt = mean(wgtam),
-             n_sp_dist = n()) %>%
-  group_by(COMMON) %>%
-  mutate(n_sp_full_state = sum(n_sp_dist))
+  summarize (mean_wt = mean(wgtam) ) 
 
 #ok there's a lot of species that don't have weights for every district
 #I need a function that runs through all species and will borrow weights from nearby districts if necessary
@@ -296,49 +293,3 @@ write.csv(pr_ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Dep
 #########################################################################################################################################################################################################################################
 #end of code
 #########################################################################################################################################################################################################################################
-
-
-
-
-
-
-
-
-
-
-
-
-
-pc_data_2018 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\AvgWeightCalculations\\CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2018 (06-24-2019).xlsx",
-                           sheet = 2, guess = 1000)
-
-pc_data_2022 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\AvgWeightCalculations\\CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2022 (03-03-2023).xlsx",
-                           sheet = 2, guess = 1000)
-
-pc_data_2023 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\SME stock assessment 2027 cycle\\COVID_RFGEN_Allocation\\InputData\\AvgWeightCalculations\\CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2023 (05-16-2024).xlsx",
-                           sheet = 2, guess = 1000)
-
-pc_data <- rbind(pc_data_2018, pc_data_2019, pc_data_2022, pc_data_2023)
-
-#old code-----------------------------------------------------------------------------------------------------------------------
-
-
-
-
-
-
-
-
-
-
-# No average weight exists for black rockfish in districts 1&2.  Borrow estimate from district 3.
-PcAveWt2019[PcAveWt2019$district==1, "black.rockfish"] <- PcAveWt2019[PcAveWt2019$district==3, "black.rockfish"]
-PcAveWt2019[PcAveWt2019$district==2, "black.rockfish"] <- PcAveWt2019[PcAveWt2019$district==3, "black.rockfish"]
-# No average weight exists for canary rockfish in district 2.  Borrow estimate from the average of districts 1 & 3.
-PcAveWt2019[PcAveWt2019$district==2, "canary.rockfish"] <- (PcAveWt2019[PcAveWt2019$district==1, "canary.rockfish"] + PcAveWt2019[PcAveWt2019$district==3, "canary.rockfish"])/2
-
-PrAveWt2019 <- read.csv("pr ave wt 2019.csv")
-# No average weight exists for black rockfish in districts 1&2.  Borrow estimate from district 3.
-PrAveWt2019[PrAveWt2019$district==1, "black.rockfish"] <- PrAveWt2019[PrAveWt2019$district==3, "black.rockfish"]
-PrAveWt2019[PrAveWt2019$district==2, "black.rockfish"] <- PrAveWt2019[PrAveWt2019$district==3, "black.rockfish"]
-
