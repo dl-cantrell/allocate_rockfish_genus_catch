@@ -33,14 +33,11 @@ library(ggplot2)
 library(readxl)
 
 allrock  <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas. 
-#ok I just had the super obvious realization that we are only reallocating from rockfish genus
-#so I don't actually need to redownload the data to include other species
-#however I probably will at the end just to make sure everything is matching
 
 rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
-#I should also filter out all of the non-rockfish species, bc they don't need to do any of this allocation stuff and won't have any data in allrock anyways
+#filter out all of the non-rockfish species, bc they don't need to do any of this allocation stuff and shouldn't have any data in allrock anyways
 rf_species_list <- rf_species_list %>%
   filter(
            `Groundfish Grouping` != "Flatfish" &
@@ -63,10 +60,10 @@ species_list <- dplyr::recode(
 )
 
 
-
 allrockpc <- filter(allrock, RECFIN_MODE_NAME=="PARTY/CHARTER BOATS")
 allrockpr <- filter(allrock, RECFIN_MODE_NAME!="PARTY/CHARTER BOATS") 
 
+#replace recfin names of districts with their corresponding CRFS district numbers
 districts <- allrock %>%
   mutate(districtnum = case_when(
     RECFIN_PORT_NAME == "WINE (MENDOCINO COUNTY AND SHELTER COVE AREA IN HUMBOLDT COUNTY)" ~ 5,
@@ -83,38 +80,40 @@ districts <- allrock %>%
 districts <- districts %>%
   arrange(districtnum)
 
-#================================================================================================
-# Create a matrix of allocated values by district for PC in 2020
+#===========================================================================================================================================
+#This code uses the 2018-2019 species composition within each district to redistribute excess 2020 catch reported as "ROCKFISH GENUS" 
+#across rockfish species, then stores both the original and redistributed values in a district-by-species matrix for later analysis
+#============================================================================================================================================
+
+#First for PC in 2020
 pcmat2020 <- matrix(NA, nrow = 12, ncol = 57)
 colnames(pcmat2020) <- species_list
 rownames(pcmat2020) <- c("original 1", "original 2", "original 3", "original 4", "original 5", "original 6", "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6")
 
-for (i in 1:nrow(districts)){
+for (i in 1:nrow(districts)){ #run through every district
   temp <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
   temp <- temp %>% 
     group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
-    summarize(sumcatchnum=sum(TOTAL_MORTALITY_NUM))
+    summarize(sumcatchnum=sum(TOTAL_MORTALITY_NUM)) #sum catch by year and species
   pc <- pivot_wider(temp, names_from = RECFIN_YEAR, values_from = sumcatchnum)
-  colnames(pc) <- c("species", "x2018", "x2019", "x2020", "x2021", "x2022") #I don't think we are using 2021 or 2022 data anywhere?
-  #pc[,2:6] <- sapply(pc[,2:6], as.numeric)
+  colnames(pc) <- c("species", "x2018", "x2019", "x2020", "x2021", "x2022") 
   pc[is.na(pc)] <- 0
   pc$ave1819 <- (pc$x2018 + pc$x2019)/2
-  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 
+  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 for each district
   pc$ave1819b <- pc$ave1819  # Copy this average to a new column
   pc[pc$species=="ROCKFISH GENUS", "ave1819b"] <- 0 # Remove rockfish genus catch from this new column
   sumave1819b <- sum(pc$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
-  pc$prop1819 <- pc$ave1819 / sumave1819  # Calculate the proportion of catch for each species to the total
+  pc$prop1819 <- pc$ave1819 / sumave1819  # Calculate the proportion of catch for each species to the total catch
   pc$prop1819b <- pc$ave1819b / sumave1819b  # Calculate the proportion of catch for each species to the total without rockfish genus
   sum2020 <- sum(pc$x2020) # Get the total catch in 2020 including rockfish genus
   exp_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "prop1819"] * sum2020  # This is the expected value for rockfish genus catch in 2020
-  to_allocate <- (pc[pc$species=="ROCKFISH GENUS", "x2020"]) - exp_rg_2020  # This is the amount of rockfish genus catch in 2020 that needs to be allocated
-  #pc$x2020allocated <- pc$x2020 + (pc$prop1819b * to_allocate[1,1]) # Allocate the extra rockfish genus catch
+  to_allocate <- (pc[pc$species=="ROCKFISH GENUS", "x2020"]) - exp_rg_2020  # This is the amount of rockfish genus catch in 2020 that needs to be allocated (i.e. excess rf genus catch)
   pc$x2020allocated <- (pc$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original speciated number
   pc[pc$species=="ROCKFISH GENUS", "x2020allocated"] <- exp_rg_2020  # Replace the rockfish genus catch with the expected value
-  sum(pc$x2020allocated)  # Check that the new allocated 2020 sum is equal to the original amount of rockfish genus in 2020.  It is.
+  sum(pc$x2020allocated)  # Check that the new allocated 2020 sum is equal to the original amount of rockfish genus in 2020
   pc <- as.data.frame(pc)
 
-  for (s in seq_along(species_list)) {
+  for (s in seq_along(species_list)) { #nested loop to run through every species in the species list
     sp <- species_list[s]
     
     pcmat2020[i, s] <- ifelse(
@@ -140,7 +139,7 @@ pcmat2020 <- pcmat2020 %>%
 write.csv(pcmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2020.csv")
 
 #================================================================================================
-# Create a matrix of allocated values by district for PC in 2021
+# Now for PC in 2021
 
 pcmat2021 <- matrix(NA, nrow = 12, ncol = 57)
 colnames(pcmat2021) <- species_list
@@ -195,7 +194,7 @@ pcmat2021 <- pcmat2021 %>%
 write.csv(pcmat2021, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2021.csv")
 
 #================================================================================================
-# Create a matrix of allocated values by district for PR in 2020
+# Now for PR in 2020
 
 prmat2020 <- matrix(NA, 12, 57)
 colnames(prmat2020) <- species_list
