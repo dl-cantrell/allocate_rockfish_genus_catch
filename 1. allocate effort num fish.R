@@ -1,21 +1,3 @@
-#
-
-#for the 2027 cycle we want these species:
-#lingcod
-#petrale sole
-#shortspine thornyhead
-#sablefish
-
-#yellowtail rockfish
-#redbanded rockfish
-#canary rockfish
-#california scorpionfish
-#darkblotched rockfish
-#cowcod rockfish
-#yellowtail rockfish
-#widow rockfish
-
-
 # Allocation of CRFS Rockfish Genus to Rockfish Species
 # Based on work by Julia Coates, May 2023
 # Updated to loop through all groundfish species by Danielle Cantrell, Oct 2026
@@ -34,11 +16,11 @@ library(readxl)
 
 allrock  <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas. 
 
-rf_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
+groundfish_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
 #filter out all of the non-rockfish species, bc they don't need to do any of this allocation stuff and shouldn't have any data in allrock anyways
-rf_species_list <- rf_species_list %>%
+groundfish_species_list <- groundfish_species_list %>%
   filter(
            `Groundfish Grouping` != "Flatfish" &
            `Groundfish Grouping` != "Skates" &
@@ -48,7 +30,7 @@ rf_species_list <- rf_species_list %>%
            `Groundfish Grouping` != "Associated Spp" 
            )
 
-species_list <- toupper(rf_species_list$`Common Name`)
+species_list <- toupper(groundfish_species_list$`Common Name`)
 
 
 #make the names in this list match the recfin files perfectly
