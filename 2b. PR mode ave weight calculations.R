@@ -1,5 +1,5 @@
 #=========================================================================================================================================================================================================
-# Load in CRFS data on average weight to convert matrices of allocated fish to weight.
+# Load in CRFS estimates of average weight from 2019 to convert matrices of allocated fish to weight.
 # These average weight tables are created by using the files CRFS PC Catch and Effort Estimates DDM (RecFIN format)_All_2019 (06-03-2020).xlsx 
 #and PRTotalMortalityAnnualEstimage_2019_(6_3_2020)_H-Factor.xlsx. 
 #Inputs used for calculation of average weight are from 2019 when CRFS samples were collected using regular protocols instead of COVID modified protocols

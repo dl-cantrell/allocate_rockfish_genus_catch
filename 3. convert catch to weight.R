@@ -1,9 +1,7 @@
 
-#Was julia also reallocating RFGEN for released dead? If so, then different average weight should
-#be used for released dead otherwise the kept weights would likely overestimate released dead
+#Julia script converted total mortality in fish -> kg, which includes released dead. Ideally, different average weights should
+#be used for released dead otherwise the kept weights would likely overestimate total mortality, bc released dead tend to be quite a bit smaller
 #total mortality includes released dead -> potential big problem
-#also need to average the average weight if its bw two districts (i.e. values for D1 and D3, take the average for D2)
-
 rm(list = ls())
 
 library(dplyr)
