@@ -72,6 +72,7 @@ pcmat2020 <- matrix(NA, nrow = 12, ncol = 57)
 colnames(pcmat2020) <- species_list
 rownames(pcmat2020) <- c("original 1", "original 2", "original 3", "original 4", "original 5", "original 6", "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6")
 
+i = 1
 for (i in 1:nrow(districts)){ #run through every district
   temp <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
   temp <- temp %>% 
@@ -92,7 +93,26 @@ for (i in 1:nrow(districts)){ #run through every district
   to_allocate <- (pc[pc$species=="ROCKFISH GENUS", "x2020"]) - exp_rg_2020  # This is the amount of rockfish genus catch in 2020 that needs to be allocated (i.e. excess rf genus catch)
   pc$x2020allocated <- (pc$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original speciated number
   pc[pc$species=="ROCKFISH GENUS", "x2020allocated"] <- exp_rg_2020  # Replace the rockfish genus catch with the expected value
-  sum(pc$x2020allocated)  # Check that the new allocated 2020 sum is equal to the original amount of rockfish genus in 2020
+ 
+  #check to make sure that the new allocated 2020 sum is equal to the original amount of rockfish genus
+  #original rockfish genus catch in 2020
+  orig_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "x2020"]
+    # Reallocated total
+  allocated_total <- sum(pc$x2020allocated, na.rm = TRUE)
+  
+  # Check equality (using tolerance for floating point arithmetic)
+  if (!isTRUE(all.equal(orig_rg_2020[[1]], allocated_total, tolerance = 1e-6))) {
+    warning(
+      sprintf(
+        "District %s: Reallocated 2020 total (%.2f) does not equal original ROCKFISH GENUS catch (%.2f). Difference = %.6f",
+        districts$RECFIN_PORT_NAME[i],
+        allocated_total,
+        orig_rg_2020[[1]],
+        allocated_total - orig_rg_2020[[1]]
+      )
+    )
+  }
+  #end of check
   pc <- as.data.frame(pc)
 
   for (s in seq_along(species_list)) { #nested loop to run through every species in the species list
@@ -149,7 +169,25 @@ for (i in 1:nrow(districts)){
   #pc$x2021allocated <- pc$x2021 + (pc$prop1819b * to_allocate[1,1]) # Allocate the extra rockfish genus catch
   pc$x2021allocated <- (pc$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original speciated number
   pc[pc$species=="ROCKFISH GENUS", "x2021allocated"] <- exp_rg_2021  # Replace the rockfish genus catch with the expected value
-  sum(pc$x2021allocated)  
+  #check to make sure that the new allocated 2020 sum is equal to the original amount of rockfish genus
+  #original rockfish genus catch in 2020
+  orig_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "x2020"]
+  # Reallocated total
+  allocated_total <- sum(pc$x2020allocated, na.rm = TRUE)
+  
+  # Check equality (using tolerance for floating point arithmetic)
+  if (!isTRUE(all.equal(orig_rg_2020[[1]], allocated_total, tolerance = 1e-6))) {
+    warning(
+      sprintf(
+        "District %s: Reallocated 2020 total (%.2f) does not equal original ROCKFISH GENUS catch (%.2f). Difference = %.6f",
+        districts$RECFIN_PORT_NAME[i],
+        allocated_total,
+        orig_rg_2020[[1]],
+        allocated_total - orig_rg_2020[[1]]
+      )
+    )
+  }
+  #end of check
   pc <- as.data.frame(pc)
   
   for (s in seq_along(species_list)) {
@@ -204,8 +242,27 @@ for (i in 1:nrow(districts)){
   #pr$x2020allocated <- pr$x2020 + (pr$prop1819b * to_allocate[1,1]) # Allocate the extra rockfish genus catch
   pr$x2020allocated <- (pr$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original
   pr[pr$species=="ROCKFISH GENUS", "x2020allocated"] <- exp_rg_2020  # Replace the rockfish genus catch with the expected value
-  sum(pr$x2020allocated)  # Check that the new allocated 2020 sum is equal to the original 2020 sum.  It is.
-  pr <- as.data.frame(pr)
+
+  #check to make sure that the new allocated 2020 sum is equal to the original amount of rockfish genus
+  #original rockfish genus catch in 2020
+  orig_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "x2020"]
+  # Reallocated total
+  allocated_total <- sum(pc$x2020allocated, na.rm = TRUE)
+  
+  # Check equality (using tolerance for floating point arithmetic)
+  if (!isTRUE(all.equal(orig_rg_2020[[1]], allocated_total, tolerance = 1e-6))) {
+    warning(
+      sprintf(
+        "District %s: Reallocated 2020 total (%.2f) does not equal original ROCKFISH GENUS catch (%.2f). Difference = %.6f",
+        districts$RECFIN_PORT_NAME[i],
+        allocated_total,
+        orig_rg_2020[[1]],
+        allocated_total - orig_rg_2020[[1]]
+      )
+    )
+  }
+  #end of check
+  
   
   for (s in seq_along(species_list)) {
     sp <- species_list[s]
