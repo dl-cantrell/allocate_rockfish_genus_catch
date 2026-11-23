@@ -71,11 +71,6 @@ districts <- districts %>%
 #============================================================================================================================================
 
 #First for PC in 2020
-pcmat2020 <- matrix(NA, nrow = 12, ncol = 57)
-colnames(pcmat2020) <- species_list
-rownames(pcmat2020) <- c("original 1", "original 2", "original 3", "original 4", "original 5", "original 6", "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6")
-
-
 species_metric_names <- c(
   paste0(species_list, "_kept"),
   paste0(species_list, "_rel_dead")
@@ -93,15 +88,8 @@ rownames(pcmat2020) <- c(
   "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6"
 )
 
-
-
 for (i in 1:nrow(districts)){ #run through every district
-  temp <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
   temp2 <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
-  
-  temp <- temp %>%
-    group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
-    summarize(sumcatchnum=sum(TOTAL_MORTALITY_NUM) )
   
   temp2 <- temp2 %>% 
     group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
@@ -124,7 +112,7 @@ pc <- temp2 %>%
 
   colnames(pc) <- c("species", "metric", "x2018", "x2019", "x2020", "x2021", "x2022") 
   pc[is.na(pc)] <- 0
-  pc$ave1819 <- (pc$x2018 + pc$x2019)/2
+  pc$ave1819 <- (pc$x2018 + pc$x2019)/2 #average number of released dead fish versus retained fish
   
   pc <- pc %>%
     mutate(
@@ -136,27 +124,27 @@ pc <- temp2 %>%
     group_by(metric) %>%
     # Calculate the proportion of catch for each species (and mortality type) to the total catch
     mutate(
-      prop1819 = ave1819 / sum(ave1819),
-      prop1819b = ave1819b / sum(ave1819b) ) %>% # Calculate the proportion of catch for each species to the total without rockfish genus
+      prop1819 = ave1819 / sum(ave1819), #proportion of catch for each species/metric  to the total WITH rockfish genus included
+      #(i.e ave # of black rockfish released dead/total released-dead mortality)
+      prop1819b = ave1819b / sum(ave1819b) ) %>% #same as above but without rockfish genus included in totals
     ungroup()
   
-  
-  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 for each district
+  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 with rockfish
   sumave1819b <- sum(pc$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
   
   sum2020_by_metric <- pc %>%
     group_by(metric) %>%
     summarize(sum2020 = sum(x2020))
   
-  #expected value for rockfish catch for each metric
+  #expected value for rockfish catch for 2020 for released dead and kept
   exp_rg_2020 <- pc %>%
     filter(species == "ROCKFISH GENUS") %>%
-    select(metric, prop1819) %>%
+    select(metric, prop1819) %>% #proportion including rockfish genus catch (would be 0's if we used prop1819b)
     left_join(sum2020_by_metric, by = "metric") %>%
     mutate(exp_2020 = prop1819 * sum2020)
   
   
-# This is the expected value for rockfish genus catch in 2020
+# This is the excess rockfish genus catch in 2020 for each metric (released vs kept observed) for all species
   to_allocate <- pc %>%
     filter(species == "ROCKFISH GENUS") %>%
     select(metric, x2020) %>%
@@ -164,13 +152,11 @@ pc <- temp2 %>%
     mutate(rf_to_allocate = (x2020 - exp_2020) ) %>%
     select(metric, rf_to_allocate)
     
- # This is the amount of rockfish genus catch in 2020 that needs to be allocated (i.e. excess rf genus catch)
+ # Allocate the excess you calculated above to the other species
   pc <- pc %>%
     left_join(to_allocate, by = "metric") %>%
-    mutate(x2020allocate = prop1819b * rf_to_allocate)
+    mutate(x2020allocate = prop1819b * rf_to_allocate) #use the proportion excluding rf genus when we calculated the proportion
   
-  #pc$x2020allocated <- (pc$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original speciated number
- 
   # Replace the rockfish genus catch with the expected value
   pc <- pc %>%
     left_join(exp_rg_2020, by = c("metric", "prop1819")) %>%
@@ -195,7 +181,7 @@ pc <- temp2 %>%
   print(check)
  #end of check--------------------------------------------------------------------------------------------------------------------- 
 
-#now we need to run through every species in the species list, and keep them seperate for each metric (released dead vs kep)
+#now we need to run through every species in the species list, and keep them separate for each metric (released dead vs kep)
 
   for (s in seq_along(species_list)) {
     
@@ -244,161 +230,330 @@ pcmat2020 <- pcmat2020 %>%
 
 write.csv(pcmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_keptvsdis_all_species2020.csv")
 
-
-
-
-
-
-
-
-
-
-#================================================================================================
+#========================================================================================================================================================================================================================================
 # Now for PC in 2021
+species_metric_names <- c(
+  paste0(species_list, "_kept"),
+  paste0(species_list, "_rel_dead")
+)
 
-pcmat2021 <- matrix(NA, nrow = 12, ncol = 57)
-colnames(pcmat2021) <- species_list
-rownames(pcmat2021) <- c("original 1", "original 2", "original 3", "original 4", "original 5", "original 6", "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6")
+pcmat2021 <- matrix(
+  NA,
+  nrow = 12,
+  ncol = length(species_metric_names)
+)
 
-for (i in 1:nrow(districts)){
-  temp <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
-  temp <- temp %>% 
-    group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
-    summarize(sumcatchnum=sum(TOTAL_MORTALITY_NUM))
-  pc <- pivot_wider(temp, names_from = RECFIN_YEAR, values_from = sumcatchnum)
-  colnames(pc) <- c("species", "x2018", "x2019", "x2020", "x2021", "x2022")
-  pc[,2:6] <- sapply(pc[,2:6], as.numeric)
-  pc[is.na(pc)] <- 0
-  pc$ave1819 <- (pc$x2018 + pc$x2019)/2
-  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 
-  pc$ave1819b <- pc$ave1819  # Copy this average to a new column
-  pc[pc$species=="ROCKFISH GENUS", "ave1819b"] <- 0 # Remove rockfish genus catch from this new column
-  sumave1819b <- sum(pc$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
-  pc$prop1819 <- pc$ave1819 / sumave1819  # Calculate the proportion of catch for each species to the total
-  pc$prop1819b <- pc$ave1819b / sumave1819b  # Calculate the proportion of catch for each species to the total without rockfish genus
-  sum2021 <- sum(pc$x2021) # Get the total catch in 2020 including rockfish genus
-  exp_rg_2021 <- pc[pc$species=="ROCKFISH GENUS", "prop1819"] * sum2021  # This is the expected value for rockfish genus catch in 2021
-  to_allocate <- (pc[pc$species=="ROCKFISH GENUS", "x2021"]) - exp_rg_2021  # This is the amount of rockfish genus catch in 2021 that needs to be allocated
-  #pc$x2021allocated <- pc$x2021 + (pc$prop1819b * to_allocate[1,1]) # Allocate the extra rockfish genus catch
-  pc$x2021allocated <- (pc$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original speciated number
-  pc[pc$species=="ROCKFISH GENUS", "x2021allocated"] <- exp_rg_2021  # Replace the rockfish genus catch with the expected value
-  #check to make sure that the new allocated 2020 sum is equal to the original amount of rockfish genus
-  #original rockfish genus catch in 2020
-  orig_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "x2020"]
-  # Reallocated total
-  allocated_total <- sum(pc$x2021allocated, na.rm = TRUE)
+colnames(pcmat2021) <- species_metric_names
+rownames(pcmat2021) <- c(
+  "original 1", "original 2", "original 3", "original 4", "original 5", "original 6",
+  "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6"
+)
+
+
+for (i in 1:nrow(districts)){ #run through every district
+  temp2 <- filter(allrockpc, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
   
-  # Check equality (using tolerance for floating point arithmetic)
-  if (!isTRUE(all.equal(orig_rg_2020[[1]], allocated_total, tolerance = 1e-6))) {
-    warning(
-      sprintf(
-        "District %s: Reallocated 2020 total (%.2f) does not equal original ROCKFISH GENUS catch (%.2f). Difference = %.6f",
-        districts$RECFIN_PORT_NAME[i],
-        allocated_total,
-        orig_rg_2020[[1]],
-        allocated_total - orig_rg_2020[[1]]
+  temp2 <- temp2 %>% 
+    group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
+    summarize(sum_kept = sum(RETAINED_NUM),
+              sum_rel_dead = sum(RELEASED_DEAD_NUM)) #sum catch by year and species
+  
+  
+  #Calculate the proportion of fish released dead versus retained, important for which average weight value to use later when we convert from fish -> kg
+  pc <- temp2 %>%
+    pivot_longer(
+      cols = c(sum_kept, sum_rel_dead),
+      names_to = "metric",
+      values_to = "value"
+    ) %>%
+    pivot_wider(
+      names_from = RECFIN_YEAR,
+      values_from = value
+    ) %>%
+    arrange(SPECIES_NAME, metric)
+  
+  colnames(pc) <- c("species", "metric", "x2018", "x2019", "x2020", "x2021", "x2022") 
+  pc[is.na(pc)] <- 0
+  pc$ave1819 <- (pc$x2018 + pc$x2019)/2 #average number of released dead fish versus retained fish
+  
+  pc <- pc %>%
+    mutate(
+      ave1819b = if_else(
+        species == "ROCKFISH GENUS",
+        0,
+        ave1819
+      ) ) %>%
+    group_by(metric) %>%
+    # Calculate the proportion of catch for each species (and mortality type) to the total catch
+    mutate(
+      prop1819 = ave1819 / sum(ave1819), #proportion of catch for each species/metric  to the total WITH rockfish genus included
+      #(i.e ave # of black rockfish released dead/total released-dead mortality)
+      prop1819b = ave1819b / sum(ave1819b) ) %>% #same as above but without rockfish genus included in totals
+    ungroup()
+  
+  sumave1819 <- sum(pc$ave1819)  # The total average catch in 2018-19 with rockfish
+  sumave1819b <- sum(pc$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
+  
+  sum2021_by_metric <- pc %>%
+    group_by(metric) %>%
+    summarize(sum2021 = sum(x2021))
+  
+  #expected value for rockfish catch for 2020 for released dead and kept
+  exp_rg_2021 <- pc %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, prop1819) %>% #proportion including rockfish genus catch (would be 0's if we used prop1819b)
+    left_join(sum2021_by_metric, by = "metric") %>%
+    mutate(exp_2021 = prop1819 * sum2021)
+  
+  # This is the excess rockfish genus catch in 2020 for each metric (released vs kept observed) for all species
+  to_allocate <- pc %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, x2021) %>%
+    left_join(exp_rg_2021, by = "metric") %>%
+    mutate(rf_to_allocate = (x2021 - exp_2021) ) %>%
+    select(metric, rf_to_allocate)
+  
+  # Allocate the excess you calculated above to the other species
+  pc <- pc %>%
+    left_join(to_allocate, by = "metric") %>%
+    mutate(x2021allocate = prop1819b * rf_to_allocate) #use the proportion excluding rf genus when we calculated the proportion
+  
+  # Replace the rockfish genus catch with the expected value
+  pc <- pc %>%
+    left_join(exp_rg_2021, by = c("metric", "prop1819")) %>%
+    mutate(
+      x2021allocate = if_else(
+        species == "ROCKFISH GENUS",
+        exp_2021,
+        x2021allocate
       )
     )
-  }
-  #end of check
-  pc <- as.data.frame(pc)
+  
+  #this is a built in check to show us that the original rf genus catch is the same as the allocated all summed back up  
+  check <- pc %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, original = x2021) %>%
+    left_join(
+      pc %>%
+        group_by(metric) %>%
+        summarize(allocated = sum(x2021allocate, na.rm = TRUE)),
+      by = "metric"
+    )
+  print(check)
+  #end of check--------------------------------------------------------------------------------------------------------------------- 
+  
+  #now we need to run through every species in the species list, and keep them separate for each metric (released dead vs kep)
   
   for (s in seq_along(species_list)) {
-    sp <- species_list[s]
-      pcmat2021[i, s] <- ifelse(
-      length(pc[pc$species == sp, "x2021"]) == 0,
-      0,
-      pc[pc$species == sp, "x2021"]
-    )
     
-    pcmat2021[i + nrow(districts), s] <- ifelse(
-      length(pc[pc$species == sp, "x2021allocated"]) == 0,
-      0,
-      pc[pc$species == sp, "x2021allocated"]
-    )
+    sp <- species_list[s]
+    
+    kept_col <- paste0(sp, "_kept")
+    dead_col <- paste0(sp, "_rel_dead")
+    
+    # Original retained catch
+    pcmat2021[i, kept_col] <- pc %>%
+      filter(species == sp,
+             metric == "sum_kept") %>%
+      pull(x2021) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Original release-dead catch
+    pcmat2021[i, dead_col] <- pc %>%
+      filter(species == sp,
+             metric == "sum_rel_dead") %>%
+      pull(x2021) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Allocated retained catch
+    pcmat2021[i + nrow(districts), kept_col] <- pc %>%
+      filter(species == sp,
+             metric == "sum_kept") %>%
+      pull(x2021allocate) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Allocated release-dead catch
+    pcmat2021[i + nrow(districts), dead_col] <- pc %>%
+      filter(species == sp,
+             metric == "sum_rel_dead") %>%
+      pull(x2021allocate) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
   }
- } 
+  
+}
 
 pcmat2021 <- as.data.frame(round(pcmat2021, 2))
 
+#get rid of spaces in column names
 pcmat2021 <- pcmat2021 %>%
   rename_with(~ gsub(" ", "_", .x))
 
-write.csv(pcmat2021, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2021.csv")
+write.csv(pcmat2021, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_keptvsdis_all_species2021.csv")
 
-#================================================================================================
+#=======================================================================================================================================================================================================================================
 # Now for PR in 2020
 
-prmat2020 <- matrix(NA, 12, 57)
-colnames(prmat2020) <- species_list
-rownames(prmat2020) <- c("original 1", "original 2", "original 3", "original 4", "original 5", "original 6", "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6")
+species_metric_names <- c(
+  paste0(species_list, "_kept"),
+  paste0(species_list, "_rel_dead")
+)
 
-for (i in 1:nrow(districts)){
-  temp <- filter(allrockpr, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
-  temp <- temp %>% 
-    group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
-    summarize(sumcatchnum=sum(TOTAL_MORTALITY_NUM))
-  pr <- pivot_wider(temp, names_from = RECFIN_YEAR, values_from = sumcatchnum)
-  colnames(pr) <- c("species", "x2018", "x2019", "x2020", "x2021", "x2022")
-  #pr[,2:6] <- sapply(pr[,2:6], as.numeric)
-  pr[is.na(pr)] <- 0
-  pr$ave1819 <- (pr$x2018 + pr$x2019)/2
-  sumave1819 <- sum(pr$ave1819)  # The total average catch in 2018-19 
-  pr$ave1819b <- pr$ave1819  # Copy this average to a new column
-  pr[pr$species=="ROCKFISH GENUS", "ave1819b"] <- 0 # Remove rockfish genus catch from this new column
-  sumave1819b <- sum(pr$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
-  pr$prop1819 <- pr$ave1819 / sumave1819  # Calculate the proportion of catch for each species to the total
-  pr$prop1819b <- pr$ave1819b / sumave1819b  # Calculate the proportion of catch for each species to the total without rockfish genus
-  sum2020 <- sum(pr$x2020) # Get the total catch in 2020 including rockfish genus
-  exp_rg_2020 <- pr[pr$species=="ROCKFISH GENUS", "prop1819"] * sum2020  # This is the expected value for rockfish genus catch in 2020
-  to_allocate <- (pr[pr$species=="ROCKFISH GENUS", "x2020"]) - exp_rg_2020  # This is the amount of rockfish genus catch in 2020 that needs to be allocated
-  #pr$x2020allocated <- pr$x2020 + (pr$prop1819b * to_allocate[1,1]) # Allocate the extra rockfish genus catch
-  pr$x2020allocated <- (pr$prop1819b * to_allocate[1,1]) # Calculate just the allocated number of fish, don't add to original
-  pr[pr$species=="ROCKFISH GENUS", "x2020allocated"] <- exp_rg_2020  # Replace the rockfish genus catch with the expected value
+prmat2020 <- matrix(
+  NA,
+  nrow = 12,
+  ncol = length(species_metric_names)
+)
 
-  #check to make sure that the new allocated 2020 sum is equal to the original amount of rockfish genus
-  #original rockfish genus catch in 2020
-  orig_rg_2020 <- pc[pc$species=="ROCKFISH GENUS", "x2020"]
-  # Reallocated total
-  allocated_total <- sum(pc$x2020allocated, na.rm = TRUE)
+colnames(prmat2020) <- species_metric_names
+rownames(prmat2020) <- c(
+  "original 1", "original 2", "original 3", "original 4", "original 5", "original 6",
+  "allocated 1", "allocated 2", "allocated 3", "allocated 4", "allocated 5", "allocated 6"
+)
+
+
+for (i in 1:nrow(districts)){ #run through every district
+  temp2 <- filter(allrockpr, RECFIN_PORT_NAME==districts$RECFIN_PORT_NAME[i])
   
-  # Check equality (using tolerance for floating point arithmetic)
-  if (!isTRUE(all.equal(orig_rg_2020[[1]], allocated_total, tolerance = 1e-6))) {
-    warning(
-      sprintf(
-        "District %s: Reallocated 2020 total (%.2f) does not equal original ROCKFISH GENUS catch (%.2f). Difference = %.6f",
-        districts$RECFIN_PORT_NAME[i],
-        allocated_total,
-        orig_rg_2020[[1]],
-        allocated_total - orig_rg_2020[[1]]
+  temp2 <- temp2 %>% 
+    group_by(RECFIN_YEAR, SPECIES_NAME) %>% 
+    summarize(sum_kept = sum(RETAINED_NUM),
+              sum_rel_dead = sum(RELEASED_DEAD_NUM)) #sum catch by year and species
+  
+  
+  #Calculate the proportion of fish released dead versus retained, important for which average weight value to use later when we convert from fish -> kg
+  pr <- temp2 %>%
+    pivot_longer(
+      cols = c(sum_kept, sum_rel_dead),
+      names_to = "metric",
+      values_to = "value"
+    ) %>%
+    pivot_wider(
+      names_from = RECFIN_YEAR,
+      values_from = value
+    ) %>%
+    arrange(SPECIES_NAME, metric)
+  
+  colnames(pr) <- c("species", "metric", "x2018", "x2019", "x2020", "x2021", "x2022") 
+  pr[is.na(pr)] <- 0
+  pr$ave1819 <- (pr$x2018 + pr$x2019)/2 #average number of released dead fish versus retained fish
+  
+  pr <- pr %>%
+    mutate(
+      ave1819b = if_else(
+        species == "ROCKFISH GENUS",
+        0,
+        ave1819
+      ) ) %>%
+    group_by(metric) %>%
+    # Calculate the proportion of catch for each species (and mortality type) to the total catch
+    mutate(
+      prop1819 = ave1819 / sum(ave1819), #proportion of catch for each species/metric  to the total WITH rockfish genus included
+      #(i.e ave # of black rockfish released dead/total released-dead mortality)
+      prop1819b = ave1819b / sum(ave1819b) ) %>% #same as above but without rockfish genus included in totals
+    ungroup()
+  
+  sumave1819 <- sum(pr$ave1819)  # The total average catch in 2018-19 with rockfish
+  sumave1819b <- sum(pr$ave1819b)  # The total average catch in 2018-19 without rockfish genus 
+  
+  sum2020_by_metric <- pr %>%
+    group_by(metric) %>%
+    summarize(sum2020 = sum(x2020))
+  
+  #expected value for rockfish catch for 2020 for released dead and kept
+  exp_rg_2020 <- pr %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, prop1819) %>% #proportion including rockfish genus catch (would be 0's if we used prop1819b)
+    left_join(sum2020_by_metric, by = "metric") %>%
+    mutate(exp_2020 = prop1819 * sum2020)
+  
+  
+  # This is the excess rockfish genus catch in 2020 for each metric (released vs kept observed) for all species
+  to_allocate <- pr %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, x2020) %>%
+    left_join(exp_rg_2020, by = "metric") %>%
+    mutate(rf_to_allocate = (x2020 - exp_2020) ) %>%
+    select(metric, rf_to_allocate)
+  
+  # Allocate the excess you calculated above to the other species
+  pr <- pr %>%
+    left_join(to_allocate, by = "metric") %>%
+    mutate(x2020allocate = prop1819b * rf_to_allocate) #use the proportion excluding rf genus when we calculated the proportion
+  
+  # Replace the rockfish genus catch with the expected value
+  pr <- pr %>%
+    left_join(exp_rg_2020, by = c("metric", "prop1819")) %>%
+    mutate(
+      x2020allocate = if_else(
+        species == "ROCKFISH GENUS",
+        exp_2020,
+        x2020allocate
       )
     )
-  }
-  #end of check
   
+  #this is a built in check to show us that the original rf genus catch is the same as the allocated all summed back up  
+  check <- pr %>%
+    filter(species == "ROCKFISH GENUS") %>%
+    select(metric, original = x2020) %>%
+    left_join(
+      pr %>%
+        group_by(metric) %>%
+        summarize(allocated = sum(x2020allocate, na.rm = TRUE)),
+      by = "metric"
+    )
+  print(check)
+  #end of check--------------------------------------------------------------------------------------------------------------------- 
+  
+  #now we need to run through every species in the species list, and keep them separate for each metric (released dead vs kep)
   
   for (s in seq_along(species_list)) {
-    sp <- species_list[s]
-    prmat2020[i, s] <- ifelse(
-      length(pr[pr$species == sp, "x2020"]) == 0,
-      0,
-      pr[pr$species == sp, "x2020"]
-    )
     
-    prmat2020[i + nrow(districts), s] <- ifelse(
-      length(pr[pr$species == sp, "x2020allocated"]) == 0,
-      0,
-      pr[pr$species == sp, "x2020allocated"]
-    )
+    sp <- species_list[s]
+    
+    kept_col <- paste0(sp, "_kept")
+    dead_col <- paste0(sp, "_rel_dead")
+    
+    # Original retained catch
+    prmat2020[i, kept_col] <- pr %>%
+      filter(species == sp,
+             metric == "sum_kept") %>%
+      pull(x2020) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Original release-dead catch
+    prmat2020[i, dead_col] <- pr %>%
+      filter(species == sp,
+             metric == "sum_rel_dead") %>%
+      pull(x2020) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Allocated retained catch
+    prmat2020[i + nrow(districts), kept_col] <- pr %>%
+      filter(species == sp,
+             metric == "sum_kept") %>%
+      pull(x2020allocate) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
+    # Allocated release-dead catch
+    prmat2020[i + nrow(districts), dead_col] <- pr %>%
+      filter(species == sp,
+             metric == "sum_rel_dead") %>%
+      pull(x2020allocate) %>%
+      {\(x) if(length(x) == 0) 0 else x}()
+    
   }
+  
 }
 
 prmat2020 <- as.data.frame(round(prmat2020, 2))
 
+#get rid of spaces in column names
 prmat2020 <- prmat2020 %>%
   rename_with(~ gsub(" ", "_", .x))
 
-write.csv(prmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_all_species2020.csv")
+write.csv(prmat2020, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_keptvsdis_all_species2020.csv")
+
 
 ###########################################################################################################################################################################################################
 #end of code
