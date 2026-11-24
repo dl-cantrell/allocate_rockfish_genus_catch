@@ -60,7 +60,7 @@ n_full_state <- pr_data %>%
 #I think its the right approach. 
 #I tested out the pipeline with the 0's not filtered in to make sure the end results matched for RFBLK, RFCAN, and RFCOP to her results
 #but I'm bringing it back now bc its the right approach
-av_wgt <- pr_data %>%
+av_wgt_kept <- pr_data %>%
   filter(wgtam > 0) %>% 
   group_by(district, ALPHA5, COMMON) %>%
   summarize (mean_wt = mean(wgtam) ) 
@@ -120,16 +120,15 @@ get_weight <- function(sp, i, df) {
 
 
 #sanity check: run function for species Julia hand calculated average weights for and compare
-get_weight("RFBLK", 1, av_wgt) #try for every district
-get_weight("RFCAN", 6, av_wgt)
-get_weight("RFCOP", 6, av_wgt)
+get_weight("RFBLK", 1, av_wgt_kept) #try for every district
+get_weight("RFCAN", 6, av_wgt_kept)
+get_weight("RFCOP", 6, av_wgt_kept)
 
 #ok its working
 #now we need to wrap it in a for loop to run through for each species and save into a data frame ----------------------------------------------------------------------------------
-
 d1 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -137,11 +136,11 @@ d1 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 1, av_wgt)
+  result <- get_weight(sp, 1, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -154,10 +153,9 @@ d1$district <- 1
 #I am over nested for loops so I'm doing this 6 times, once for each district
 
 #D2----------------------------------------------------------------------------------------------------------------
-
 d2 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -165,11 +163,11 @@ d2 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 2, av_wgt)
+  result <- get_weight(sp, 2, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -179,10 +177,9 @@ for (s in seq_along(species_list)) {
 d2$district <- 2
 
 #D3----------------------------------------------------------------------------------------------------------------
-
 d3 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -190,11 +187,11 @@ d3 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 3, av_wgt)
+  result <- get_weight(sp, 3, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -205,10 +202,9 @@ for (s in seq_along(species_list)) {
 d3$district <- 3
 
 #D4----------------------------------------------------------------------------------------------------------------
-
 d4 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -216,11 +212,11 @@ d4 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 4, av_wgt)
+  result <- get_weight(sp, 4, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -231,10 +227,9 @@ for (s in seq_along(species_list)) {
 d4$district <- 4
 
 #D5----------------------------------------------------------------------------------------------------------------
-
 d5 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -242,11 +237,11 @@ d5 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 5, av_wgt)
+  result <- get_weight(sp, 5, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -257,10 +252,9 @@ for (s in seq_along(species_list)) {
 d5$district <- 5
 
 #D6----------------------------------------------------------------------------------------------------------------
-
 d6 <- data.frame(
   species = character(),
-  mean_wt = numeric(),
+  mean_wt_kept = numeric(),
   districts_used = character(),
   stringsAsFactors = FALSE
 )
@@ -268,11 +262,11 @@ d6 <- data.frame(
 for (s in seq_along(species_list)) {
   sp <- species_list[s]
   #  sp <- "RFBLK"
-  result <- get_weight(sp, 6, av_wgt)
+  result <- get_weight(sp, 6, av_wgt_kept)
   # print(result)
   new_row <- data.frame(
     species = sp,
-    mean_wt = result$value,
+    mean_wt_kept = result$value,
     districts_used = paste(result$districts_used, collapse = ",")
   )
   #new_row
@@ -281,13 +275,190 @@ for (s in seq_along(species_list)) {
 }
 d6$district <- 6
 
-
 #now combine them all ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pr_ave_wg_all <- rbind(d1, d2, d3, d4, d5, d6)
 
 #check ave_wg_all against all of the species Julia handcalculated for again, to QA/QC
 #looks good
-write.csv(pr_ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+#write.csv(pr_ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+
+#############################################################################################################################################################################################################################################
+#need to do the whole thing again now to calculate weight of discarded dead==================================================================================================================================================================
+#############################################################################################################################################################################################################################################
+
+av_wgt_disc <- pr_data %>%
+  filter(wgtb3m > 0) %>% 
+  group_by(district, ALPHA5, COMMON) %>%
+  summarize (mean_wt = mean(wgtb3m))
+
+
+#now we need to wrap it in a for loop to run through for each species and save into a data frame ----------------------------------------------------------------------------------
+d1 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 1, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d1 <- rbind(d1, new_row)
+  
+}
+
+d1$district <- 1
+
+#I am over nested for loops so I'm doing this 6 times, once for each district
+
+#D2----------------------------------------------------------------------------------------------------------------
+d2 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 2, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d2 <- rbind(d2, new_row)
+  
+}
+d2$district <- 2
+
+#D3----------------------------------------------------------------------------------------------------------------
+d3 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 3, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d3 <- rbind(d3, new_row)
+  
+}
+
+d3$district <- 3
+
+#D4----------------------------------------------------------------------------------------------------------------
+d4 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 4, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d4 <- rbind(d4, new_row)
+  
+}
+
+d4$district <- 4
+
+#D5----------------------------------------------------------------------------------------------------------------
+d5 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 5, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d5 <- rbind(d5, new_row)
+  
+}
+
+d5$district <- 5
+
+#D6----------------------------------------------------------------------------------------------------------------
+d6 <- data.frame(
+  species = character(),
+  mean_wt_disc = numeric(),
+  districts_used = character(),
+  stringsAsFactors = FALSE
+)
+
+for (s in seq_along(species_list)) {
+  sp <- species_list[s]
+  #  sp <- "RFBLK"
+  result <- get_weight(sp, 6, av_wgt_disc)
+  # print(result)
+  new_row <- data.frame(
+    species = sp,
+    mean_wt_disc = result$value,
+    districts_used = paste(result$districts_used, collapse = ",")
+  )
+  #new_row
+  d6 <- rbind(d6, new_row)
+  
+}
+d6$district <- 6
+
+#now combine them all 
+pr_ave_wg_disc_all <- rbind(d1, d2, d3, d4, d5, d6)
+
+
+#some manipulation to combine the two different weight dataframes
+pr_ave_wg_all$wgt_type <- "kept"
+pr_ave_wg_disc_all$wgt_type <- "discarded_dead"
+
+pr_ave_wg_disc_all <- pr_ave_wg_disc_all %>%
+  rename(mean_wt = mean_wt_disc)
+
+pr_ave_wg_all <- pr_ave_wg_all %>%
+  rename(mean_wt = mean_wt_kept)
+
+ave_wg_all <- rbind(pr_ave_wg_disc_all, pr_ave_wg_all)
+
+write.csv(ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_ave_wg_kept_and_disc.csv")
 
 
 #########################################################################################################################################################################################################################################
