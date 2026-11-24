@@ -469,7 +469,7 @@ ave_wg_kept_all <- ave_wg_kept_all %>%
 
 ave_wg_all <- rbind(ave_wg_disc_all, ave_wg_kept_all)
 
-write.csv(ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\ave_wg_kept_and_disc.csv")
+write.csv(ave_wg_all, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_ave_wg_kept_and_disc.csv")
 
 
 ######################################################################################################################################################################################################################################
