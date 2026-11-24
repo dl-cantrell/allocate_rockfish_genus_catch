@@ -31,9 +31,9 @@ allrockpr <- filter(allrock, RECFIN_MODE_NAME!="PARTY/CHARTER BOATS")
 nrow(allrockpr) + nrow(allrockpc)
 
 #read in redistributed catch data from script #1-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pcmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2020.csv")
-pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_all_species2021.csv")
-prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_all_species2020.csv")
+pcmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_keptvsdis_all_species2020.csv")
+pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_keptvsdis_all_species2021.csv")
+prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_keptvsdis_all_species2020.csv")
 
 #read in average weight data from scripts #2a and 2b ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
@@ -60,7 +60,7 @@ pr_ave_wg_all <- left_join(pr_ave_wg_all, crfs_code2, by = "species")
 
 #join the ave_wg_all to the allocated catch dataframes------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pcmat2020_long <- pcmat2020 %>%
-  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
 mutate(
   source = sub(" [0-9]+$", "", X),        # take text before the final number
   district = as.numeric(sub("^.* ", "", X))  # take the number at the end
@@ -68,7 +68,7 @@ mutate(
 filter(source == "allocated")
 
 pcmat2021_long <- pcmat2021 %>%
-  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
     district = as.numeric(sub("^.* ", "", X))  # take the number at the end
@@ -76,13 +76,22 @@ pcmat2021_long <- pcmat2021 %>%
   filter(source == "allocated")
 
 prmat2020_long <- prmat2020 %>%
-  pivot_longer(cols = 2:58, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
     district = as.numeric(sub("^.* ", "", X))  # take the number at the end
   ) %>%
   filter(source == "allocated")
 
+
+
+
+
+
+
+
+
+#need to go back and make sure we have the average weight for both kept and discarded mortality in scripts 2a and 2b
 pcmat2020_long <- left_join(pcmat2020_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
 pcmat2021_long <- left_join(pcmat2021_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
 prmat2020_long <- left_join(prmat2020_long, pr_ave_wg_all, by = c("district", "CommonName") ) 
