@@ -36,10 +36,10 @@ pcmat2021 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Depart
 prmat2020 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_keptvsdis_all_species2020.csv")
 
 #read in average weight data from scripts #2a and 2b ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
+pc_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_ave_wg_kept_and_disc.csv")
 pc_ave_wg_all <- pc_ave_wg_all[, -1]
 
-pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_av_wgt_all_sp_all_dist.csv")
+pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_ave_wg_kept_and_disc.csv")
 pr_ave_wg_all <- pr_ave_wg_all[, -1]
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -63,38 +63,76 @@ pcmat2020_long <- pcmat2020 %>%
   pivot_longer(cols = 2:115, names_to = "CommonName") %>%
 mutate(
   source = sub(" [0-9]+$", "", X),        # take text before the final number
-  district = as.numeric(sub("^.* ", "", X))  # take the number at the end
-) %>%
+  district = as.numeric(sub("^.* ", "", X)),
+  wgt_type = case_when(
+    grepl("dead", CommonName, ignore.case = TRUE) ~ "discarded_dead",
+    grepl("kept", CommonName, ignore.case = TRUE) ~ "kept",
+    TRUE ~ NA_character_ ),
+  CommonName = sub("(_kept|_rel_dead)$", "", CommonName) #drops the kept or rel_dead part of the CommonName column
+)  %>%
 filter(source == "allocated")
+
 
 pcmat2021_long <- pcmat2021 %>%
   pivot_longer(cols = 2:115, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
-    district = as.numeric(sub("^.* ", "", X))  # take the number at the end
-  ) %>%
+    district = as.numeric(sub("^.* ", "", X)),
+    wgt_type = case_when(
+                grepl("dead", CommonName, ignore.case = TRUE) ~ "discarded_dead",
+                grepl("kept", CommonName, ignore.case = TRUE) ~ "kept",
+                TRUE ~ NA_character_),
+    CommonName = sub("(_kept|_rel_dead)$", "", CommonName) #drops the kept or rel_dead part of the CommonName column
+    ) %>%
   filter(source == "allocated")
 
 prmat2020_long <- prmat2020 %>%
   pivot_longer(cols = 2:115, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
-    district = as.numeric(sub("^.* ", "", X))  # take the number at the end
-  ) %>%
+    district = as.numeric(sub("^.* ", "", X)),
+    wgt_type = case_when(
+      grepl("dead", CommonName, ignore.case = TRUE) ~ "discarded_dead",
+      grepl("kept", CommonName, ignore.case = TRUE) ~ "kept",
+      TRUE ~ NA_character_),
+    CommonName = sub("(_kept|_rel_dead)$", "", CommonName) #drops the kept or rel_dead part of the CommonName column
+    ) %>%
   filter(source == "allocated")
 
 
-
-
-
-
-
-
-
 #need to go back and make sure we have the average weight for both kept and discarded mortality in scripts 2a and 2b
-pcmat2020_long <- left_join(pcmat2020_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
-pcmat2021_long <- left_join(pcmat2021_long, pc_ave_wg_all, by = c("district", "CommonName") ) 
-prmat2020_long <- left_join(prmat2020_long, pr_ave_wg_all, by = c("district", "CommonName") ) 
+#function to join average weights to the allocated in num of fish data frames, and then if there is no value 
+#for mean weight for discarded dead, take the value for kept observed
+fill_dead_weights <- function(df, wt_df) {
+  
+  df %>%
+    left_join(wt_df,
+              by = c("district", "CommonName", "wgt_type")) %>%
+    
+    # grab kept weights for each species/district
+    left_join(
+      wt_df %>%
+        filter(wgt_type == "kept") %>%
+        select(district, CommonName, kept_mean_wt = mean_wt),
+      by = c("district", "CommonName")
+    ) %>%
+    
+    mutate(
+      mean_wt = case_when(
+        wgt_type == "discarded_dead" & is.na(mean_wt) ~ kept_mean_wt,
+        TRUE ~ mean_wt
+      )
+    ) %>%
+    
+    select(-kept_mean_wt)
+}
+
+pcmat2020_long <- fill_dead_weights(pcmat2020_long, pc_ave_wg_all)
+
+pcmat2021_long <- fill_dead_weights(pcmat2021_long, pc_ave_wg_all)
+
+prmat2020_long <- fill_dead_weights(prmat2020_long, pr_ave_wg_all)
+
 #now its in long format and has the species name and ALPHA5 code
 
 #fish -> kg conversion for allocated data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -136,6 +174,17 @@ pc20_district_kg[is.na(pc20_district_kg)] <- 0
 pc20_district_kg$source <- "original"
 pc20_district_kg$year <- 2020
 pc20_district_kg$mode <- "pc"
+
+
+
+
+
+#this is as far as I got in changing to include released dead versus kept observed
+#will pick up here next week
+
+
+
+
 
 
 #pc 2021#############
