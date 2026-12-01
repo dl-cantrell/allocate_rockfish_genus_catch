@@ -9,6 +9,8 @@ library(tidyr)
 library(ggplot2)
 library(readxl)
 
+options(scipen = 999)
+
 #read in RecFIN data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 allrock <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas.  
 
@@ -42,6 +44,7 @@ pc_ave_wg_all <- pc_ave_wg_all[, -1]
 pr_ave_wg_all <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pr_ave_wg_kept_and_disc.csv")
 pr_ave_wg_all <- pr_ave_wg_all[, -1]
 
+
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #i need the crfs codes so I can combine the average weight data frame with the reallocated dataframes for the final calculations
 crfs_code <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\SpeciesLookup2026.xlsx")
@@ -56,7 +59,6 @@ crfs_code2 <- crfs_code %>%
 pc_ave_wg_all <- left_join(pc_ave_wg_all, crfs_code2, by = "species")
 
 pr_ave_wg_all <- left_join(pr_ave_wg_all, crfs_code2, by = "species")
-
 
 #join the ave_wg_all to the allocated catch dataframes------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pcmat2020_long <- pcmat2020 %>%
@@ -100,43 +102,88 @@ prmat2020_long <- prmat2020 %>%
   filter(source == "allocated")
 
 
-#need to go back and make sure we have the average weight for both kept and discarded mortality in scripts 2a and 2b
-#function to join average weights to the allocated in num of fish data frames, and then if there is no value 
-#for mean weight for discarded dead, take the value for kept observed
-fill_dead_weights <- function(df, wt_df) {
-  
-  df %>%
-    left_join(wt_df,
-              by = c("district", "CommonName", "wgt_type")) %>%
-    
-    # grab kept weights for each species/district
-    left_join(
-      wt_df %>%
-        filter(wgt_type == "kept") %>%
-        select(district, CommonName, kept_mean_wt = mean_wt),
-      by = c("district", "CommonName")
-    ) %>%
-    
-    mutate(
-      mean_wt = case_when(
-        wgt_type == "discarded_dead" & is.na(mean_wt) ~ kept_mean_wt,
-        TRUE ~ mean_wt
-      )
-    ) %>%
-    
-    select(-kept_mean_wt)
-}
 
-pcmat2020_long <- fill_dead_weights(pcmat2020_long, pc_ave_wg_all)
+#join average weights and then fill in discarded dead weights with kept if discarded dead is na, and vice versa---------------------------------------------------
+pcmat2020_long <- pcmat2020_long %>%
+  left_join(pc_ave_wg_all,
+            by = c("district", "CommonName", "wgt_type")) %>%
+  left_join(
+    pc_ave_wg_all %>%
+      filter(wgt_type == "kept") %>%
+      select(district, CommonName, kept_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  left_join(
+    pc_ave_wg_all %>%
+      filter(wgt_type == "discarded_dead") %>%
+      select(district, CommonName, dead_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  mutate(
+    mean_wt = case_when(
+      wgt_type == "kept" ~ coalesce(mean_wt, dead_wt),
+      wgt_type == "discarded_dead" ~ coalesce(mean_wt, kept_wt),
+      TRUE ~ mean_wt
+    )
+  ) %>%
+  select(-kept_wt, -dead_wt)
 
-pcmat2021_long <- fill_dead_weights(pcmat2021_long, pc_ave_wg_all)
 
-prmat2020_long <- fill_dead_weights(prmat2020_long, pr_ave_wg_all)
 
-#now its in long format and has the species name and ALPHA5 code
+pcmat2021_long <- pcmat2021_long %>%
+  left_join(pc_ave_wg_all,
+            by = c("district", "CommonName", "wgt_type")) %>%
+  left_join(
+    pc_ave_wg_all %>%
+      filter(wgt_type == "kept") %>%
+      select(district, CommonName, kept_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  left_join(
+    pc_ave_wg_all %>%
+      filter(wgt_type == "discarded_dead") %>%
+      select(district, CommonName, dead_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  mutate(
+    mean_wt = case_when(
+      wgt_type == "kept" ~ coalesce(mean_wt, dead_wt),
+      wgt_type == "discarded_dead" ~ coalesce(mean_wt, kept_wt),
+      TRUE ~ mean_wt
+    )
+  ) %>%
+  select(-kept_wt, -dead_wt)
+
+
+
+prmat2020_long <- prmat2020_long %>%
+  left_join(pc_ave_wg_all,
+            by = c("district", "CommonName", "wgt_type")) %>%
+  left_join(
+    pr_ave_wg_all %>%
+      filter(wgt_type == "kept") %>%
+      select(district, CommonName, kept_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  left_join(
+    pr_ave_wg_all %>%
+      filter(wgt_type == "discarded_dead") %>%
+      select(district, CommonName, dead_wt = mean_wt),
+    by = c("district", "CommonName")
+  ) %>%
+  mutate(
+    mean_wt = case_when(
+      wgt_type == "kept" ~ coalesce(mean_wt, dead_wt),
+      wgt_type == "discarded_dead" ~ coalesce(mean_wt, kept_wt),
+      TRUE ~ mean_wt
+    )
+  ) %>%
+  select(-kept_wt, -dead_wt)
+
+
 
 #fish -> kg conversion for allocated data ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-#so all Julia's code is doing is taking our results we have in pcmat2020/pcmat2021/prmat2020
+#so all this is doing is taking our results we have in pcmat2020/pcmat2021/prmat2020
 #and then multiplying them by the average weight we calculated for the associated mode/year in scripts 2a or 2b
 #note this only works for the allocated fish values
 #for the original values, to go from fish -> weight we need SUM OF TOTAL_MORTALITY_KG FROM RecFIN data
@@ -156,7 +203,8 @@ prmat2020_long <- prmat2020_long %>%
   rename(num_fish = value) %>%
   mutate(kg_fish = num_fish * mean_wt)
 
-#fish -> kg conversion for original data before allocation -------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+#total mortaliy in kg for original data before allocation -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #pc 2020#########
 pc20 <- filter(allrockpc, RECFIN_YEAR==2020)
 #should already only have these species from earlier scripts but just double checking it
@@ -174,17 +222,6 @@ pc20_district_kg[is.na(pc20_district_kg)] <- 0
 pc20_district_kg$source <- "original"
 pc20_district_kg$year <- 2020
 pc20_district_kg$mode <- "pc"
-
-
-
-
-
-#this is as far as I got in changing to include released dead versus kept observed
-#will pick up here next week
-
-
-
-
 
 
 #pc 2021#############
@@ -243,13 +280,16 @@ original_all <- rbind(pr20_district_kg, pc20_district_kg, pc21_district_kg) %>%
 allocated_all <- rbind(prmat2020_long, pcmat2020_long, pcmat2021_long) %>%
   mutate(across(where(is.numeric), ~ round(.x, 2) ))
 
-#now we need to combine original_all with allocated_all. The columns don't match so need to do a little data manipulation. 
-#also Julia's final dataset was wide rather than long, should we do that too? 
-#mode, year, district, source, species, ALPHA5, num_fish, kg_fish
 
+#now I need to summarize the kg of fish by combining released dead and kept
 allocated <- allocated_all %>%
-  select(mode, year, district, source, CommonName, num_fish, kg_fish )
+  group_by(mode, year, district, source, CommonName) %>%
+  summarize(num_fish = sum(num_fish, na.rm = T),
+            kg_fish = sum(kg_fish, na.rm = T))
 
+
+#now we need to combine original_all with allocated_all. The columns don't match so need to do a little data manipulation. 
+#mode, year, district, source, species, ALPHA5, num_fish, kg_fish
 original <- original_all %>%
   select(mode, year, districtnum, source, SPECIES_NAME, num_fish, sumcatchkg) %>%
   rename(district = districtnum,
@@ -273,12 +313,81 @@ dups <- final_df %>%
   summarize (n = n()) %>%
   filter(n >1 )
 
+dups
 
-#should we go from long to wide? I think so, I can save them both but easier to eyeball and check against julia's results
+#save both long and wide formats (wide is to make it easier to compare against Julia's estimates)
 write.csv(final_df, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_long.csv")
 write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\final\\DCgenus_allocate_wide.csv" )
 
-#now compare final black, copper and canary rockfish to julias results  to QC everything in the next script
+#now compare final black, copper and canary rockfish to julias results  to QC things. 
 
 #end of code-------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#function to join average weights to the allocated in num of fish data frames, and then if there is no value 
+#for mean weight for discarded dead, take the value for kept observed
+fill_dead_weights <- function(df, wt_df) {
+  
+  df %>%
+    left_join(wt_df,
+              by = c("district", "CommonName", "wgt_type")) %>%
+    
+    # grab kept weights for each species/district
+    left_join(
+      wt_df %>%
+        filter(wgt_type == "kept") %>%
+        select(district, CommonName, kept_mean_wt = mean_wt),
+      by = c("district", "CommonName")
+    ) %>%
+    
+    mutate(
+      mean_wt = case_when(
+        wgt_type == "discarded_dead" & is.na(mean_wt) ~ kept_mean_wt,
+        TRUE ~ mean_wt
+      )
+    ) %>%
+    
+    select(-kept_mean_wt)
+}
+
+
+
+
+
+
+pcmat2020_long <- fill_dead_weights(pcmat2020_long, pc_ave_wg_all)
+
+pcmat2021_long <- fill_dead_weights(pcmat2021_long, pc_ave_wg_all)
+
+prmat2020_long <- fill_dead_weights(prmat2020_long, pr_ave_wg_all)
+
+#now its in long format and has the species name and ALPHA5 code
+
+
+
+
+
+
+
+
+
+
+
 
