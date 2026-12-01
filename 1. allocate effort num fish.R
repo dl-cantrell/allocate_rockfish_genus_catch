@@ -17,10 +17,6 @@ library(readxl)
 
 allrock  <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\RecFIN_rockfish_catch_18_22.csv") # Queried rockfish species, all modes and California areas. 
 
-#Calculate the proportion of fish released dead versus retained, important for which average weight value to use later when we convert from fish -> kg
-allrock <- allrock %>%
-  mutate(prop_rel_dead = RELEASED_DEAD_NUM/TOTAL_MORTALITY_NUM)
-
 groundfish_species_list <- read_xlsx("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\Groundfish Complex Groupings_08-25-20.xlsx",
                              sheet = 1)
 
@@ -32,8 +28,10 @@ groundfish_species_list <- groundfish_species_list %>%
            `Groundfish Grouping` != "Sharks" &
            `Groundfish Grouping` != "Roundfish" &
            `Groundfish Grouping` != "Thornyheads" &
-           `Groundfish Grouping` != "Associated Spp" 
-           )
+           `Groundfish Grouping` != "Associated Spp" &
+           `Groundfish Grouping` != "Ratfish" &   #ratfish aren't rockfish and have their own grouping (there's almost no ratfish data anyways)
+           `Groundfish Grouping` != "Scorpionfish" #per discussion with D1 leads, scorpionfish are almost never lumped into rf genus bc they are easy to identify and have special scorpion fish targeting trips
+                 )
 
 species_list <- toupper(groundfish_species_list$`Common Name`)
 
