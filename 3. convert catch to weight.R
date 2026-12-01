@@ -62,7 +62,7 @@ pr_ave_wg_all <- left_join(pr_ave_wg_all, crfs_code2, by = "species")
 
 #join the ave_wg_all to the allocated catch dataframes------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pcmat2020_long <- pcmat2020 %>%
-  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:111, names_to = "CommonName") %>%
 mutate(
   source = sub(" [0-9]+$", "", X),        # take text before the final number
   district = as.numeric(sub("^.* ", "", X)),
@@ -76,7 +76,7 @@ filter(source == "allocated")
 
 
 pcmat2021_long <- pcmat2021 %>%
-  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:111, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
     district = as.numeric(sub("^.* ", "", X)),
@@ -89,7 +89,7 @@ pcmat2021_long <- pcmat2021 %>%
   filter(source == "allocated")
 
 prmat2020_long <- prmat2020 %>%
-  pivot_longer(cols = 2:115, names_to = "CommonName") %>%
+  pivot_longer(cols = 2:111, names_to = "CommonName") %>%
   mutate(
     source = sub(" [0-9]+$", "", X),        # take text before the final number
     district = as.numeric(sub("^.* ", "", X)),
@@ -339,46 +339,6 @@ write.csv(df_wide, "C:\\Users\\dcantrellholcomb\\OneDrive - California Departmen
 
 
 
-
-
-#function to join average weights to the allocated in num of fish data frames, and then if there is no value 
-#for mean weight for discarded dead, take the value for kept observed
-fill_dead_weights <- function(df, wt_df) {
-  
-  df %>%
-    left_join(wt_df,
-              by = c("district", "CommonName", "wgt_type")) %>%
-    
-    # grab kept weights for each species/district
-    left_join(
-      wt_df %>%
-        filter(wgt_type == "kept") %>%
-        select(district, CommonName, kept_mean_wt = mean_wt),
-      by = c("district", "CommonName")
-    ) %>%
-    
-    mutate(
-      mean_wt = case_when(
-        wgt_type == "discarded_dead" & is.na(mean_wt) ~ kept_mean_wt,
-        TRUE ~ mean_wt
-      )
-    ) %>%
-    
-    select(-kept_mean_wt)
-}
-
-
-
-
-
-
-pcmat2020_long <- fill_dead_weights(pcmat2020_long, pc_ave_wg_all)
-
-pcmat2021_long <- fill_dead_weights(pcmat2021_long, pc_ave_wg_all)
-
-prmat2020_long <- fill_dead_weights(prmat2020_long, pr_ave_wg_all)
-
-#now its in long format and has the species name and ALPHA5 code
 
 
 
