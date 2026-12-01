@@ -157,7 +157,7 @@ pcmat2021_long <- pcmat2021_long %>%
 
 
 prmat2020_long <- prmat2020_long %>%
-  left_join(pc_ave_wg_all,
+  left_join(pr_ave_wg_all,
             by = c("district", "CommonName", "wgt_type")) %>%
   left_join(
     pr_ave_wg_all %>%

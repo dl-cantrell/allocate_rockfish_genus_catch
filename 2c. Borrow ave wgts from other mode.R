@@ -73,3 +73,4 @@ pc_updated2 <- pc_updated %>%
 #write the updated average weight dataframe with the values for RFCOW, RFYEY and SHSDG over the old one
 write.csv(pc_updated2, 
           "C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\results\\intermediate\\pc_av_wgt_all_sp_all_dist.csv")
+
