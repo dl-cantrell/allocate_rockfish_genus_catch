@@ -20,7 +20,7 @@ library(readxl)
 
 #this is what Julia calculated manually in excel for the three species of interest
 #I want to use it to check my work below
-PrAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work\\pr ave wt 2019.csv")
+PrAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work_against_julias\\pr ave wt 2019.csv")
 
 #After chatting with Laura on 10/14/2026, we decided to continue using only 2019 data----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 pr_data_2019 <- read_excel("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\AvgWeightCalculations\\PRTotalMortalityAnnualEstimate_2019_(6_3_2020)_H-Factor.xlsx",

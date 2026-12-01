@@ -19,7 +19,7 @@ library(readxl)
 
 #this is what Julia calculated manually in excel for the three species of interest
 #I want to use it to check my work below
-PcAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work\\pc ave wt 2019.csv")
+PcAveWt2019 <- read.csv("C:\\Users\\dcantrellholcomb\\OneDrive - California Department of Fish and Wildlife\\Desktop\\github repos\\stock assessment 2027\\new_pipeline\\InputData\\files_to_check_my_work_against_julias\\pc ave wt 2019.csv")
 
 #After chatting with Laura on 10/14/2026, we decided to continue using only 2019 data----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #read in raw data to use for calculating average weight values
